@@ -1,1 +1,536 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="color-scheme" content="dark">
+<title>Pocket Translator</title>
+<style>
+  :root {
+    --bg:#0a0a0f; --card:#171720; --stroke:rgba(255,255,255,.08); --text:#fff; --dim:rgba(255,255,255,.55);
+    --accent:#4dd9a6; --danger:#ff4d59; --amber:#ffb840;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; }
+  body { min-height:100dvh; padding:env(safe-area-inset-top) 18px calc(env(safe-area-inset-bottom) + 24px); }
+  main { max-width:560px; margin:0 auto; display:flex; flex-direction:column; gap:14px; padding-top:10px; }
+  header { display:flex; justify-content:space-between; align-items:flex-start; }
+  h1 { margin:0; font:800 21px/1.1 ui-rounded,-apple-system,system-ui,sans-serif; letter-spacing:.12em; }
+  .sub { margin-top:5px; color:var(--dim); font-size:15px; font-weight:500; }
+  .icon-btn { background:var(--card); color:var(--text); border:1px solid var(--stroke); border-radius:50%; width:42px; height:42px; font-size:19px; }
+  .card { background:var(--card); border:1px solid var(--stroke); border-radius:20px; padding:16px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .tile .t { color:var(--dim); font-size:11px; font-weight:700; letter-spacing:.14em; display:flex; gap:8px; align-items:center; }
+  .tile .v { margin-top:8px; font-size:14px; font-weight:600; line-height:1.3; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--dim); display:inline-block; }
+  .dot.on { background:var(--danger); animation:pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity:.35; } }
+  .chip { display:flex; gap:8px; align-items:center; font-size:12px; font-weight:600; color:var(--accent); padding:10px 14px; border-radius:999px; background:var(--card); border:1px solid var(--stroke); }
+  .label { color:var(--dim); font-size:11px; font-weight:700; letter-spacing:.14em; display:flex; justify-content:space-between; align-items:center; }
+  #de { margin-top:10px; font-size:20px; font-weight:500; min-height:52px; }
+  #de.partial { color:var(--dim); font-style:italic; font-weight:400; font-size:18px; }
+  #ro { margin-top:10px; font:600 26px/1.25 ui-rounded,-apple-system,system-ui,sans-serif; color:var(--accent); min-height:82px; }
+  #ro.empty,#de.empty { color:var(--dim); }
+  #src { color:var(--dim); font-size:11px; font-weight:500; margin-top:6px; min-height:14px; }
+  .spin { width:12px; height:12px; border:2px solid rgba(255,184,64,.3); border-top-color:var(--amber); border-radius:50%; animation:rot .8s linear infinite; display:none; }
+  .busy .spin { display:inline-block; }
+  @keyframes rot { to { transform:rotate(360deg); } }
+  #notice { display:none; background:rgba(255,184,64,.12); color:var(--text); padding:14px; border-radius:16px; font-size:13px; font-weight:500; line-height:1.4; }
+  #notice.show { display:block; }
+  .controls { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:6px; }
+  .big { border:0; border-radius:26px; min-height:92px; font:800 20px ui-rounded,-apple-system,system-ui,sans-serif; letter-spacing:.14em; color:#000; }
+  .big small { display:block; font-size:22px; margin-bottom:4px; letter-spacing:0; }
+  #start { background:var(--accent); } #stop { background:var(--danger); }
+  #start:disabled, #stop:disabled { background:rgba(255,255,255,.07); color:rgba(255,255,255,.35); }
+  .ghost { background:var(--card); color:var(--text); border:1px solid var(--stroke); border-radius:16px; padding:14px; font-size:15px; font-weight:600; width:100%; }
+  .ghost:disabled { opacity:.4; }
+  /* Pocket mode: pure black = OLED pixels off, and touches can't hit START/STOP by accident */
+  #pocket { position:fixed; inset:0; background:#000; z-index:50; display:none; touch-action:none; user-select:none; -webkit-user-select:none; }
+  #pocket.show { display:block; }
+  #pocket .hint { position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 28px); text-align:center; color:rgba(255,255,255,.18); font-size:12px; }
+  #pocket .rec { position:absolute; top:calc(env(safe-area-inset-top) + 14px); right:18px; width:7px; height:7px; border-radius:50%; background:rgba(255,77,89,.55); }
+  dialog { background:var(--card); color:var(--text); border:1px solid var(--stroke); border-radius:22px; padding:20px; width:min(92vw,520px); max-height:88dvh; overflow:auto; }
+  dialog::backdrop { background:rgba(0,0,0,.7); }
+  dialog h2 { margin:0 0 10px; font-size:18px; }
+  dialog p,dialog li { font-size:13.5px; line-height:1.45; color:rgba(255,255,255,.8); }
+  dialog ul { padding-left:18px; margin:8px 0; }
+  label.f { display:block; margin:12px 0 4px; font-size:12px; font-weight:700; color:var(--dim); letter-spacing:.06em; }
+  input[type=text],input[type=url],input[type=password],input[type=email] { width:100%; padding:12px; background:#0e0e14; color:var(--text); border:1px solid var(--stroke); border-radius:12px; font-size:16px; }
+  input[type=range] { width:100%; }
+  .tog { display:flex; justify-content:space-between; align-items:center; margin:14px 0; font-size:15px; }
+  .btns { display:flex; gap:10px; margin-top:16px; } .btns button { flex:1; }
+  .primary { background:var(--accent); color:#000; border:0; border-radius:14px; padding:14px; font-weight:800; font-size:15px; }
+  .danger { background:transparent; color:var(--danger); border:1px solid var(--danger); border-radius:14px; padding:12px; font-weight:700; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>POCKET TRANSLATOR</h1>
+      <div class="sub">German → Romanian</div>
+    </div>
+    <button class="icon-btn" id="settingsBtn" aria-label="Setări">⚙︎</button>
+  </header>
 
+  <div class="row">
+    <div class="card tile">
+      <div class="t"><span class="dot" id="micDot"></span>MICROFON</div>
+      <div class="v" id="micText">Oprit</div>
+    </div>
+    <div class="card tile">
+      <div class="t">AIRPODS / AUDIO</div>
+      <div class="v" id="outText">Ieșirea o alege iOS (AirPods dacă sunt conectați)</div>
+    </div>
+  </div>
+
+  <div class="chip"><span>🍃</span><span id="eff">Mod eficient: pauze fără procesare · cache · o cerere / frază</span></div>
+
+  <div class="card">
+    <div class="label"><span>LAST GERMAN SENTENCE</span></div>
+    <div id="de" class="empty">—</div>
+  </div>
+
+  <div class="card" id="roCard">
+    <div class="label"><span>ROMÂNĂ</span><span style="display:flex;gap:8px;align-items:center"><span class="spin"></span><span id="phase">Gata</span></span></div>
+    <div id="ro" class="empty">—</div>
+    <div id="src"></div>
+  </div>
+
+  <div id="notice" role="status"></div>
+
+  <div class="controls">
+    <button class="big" id="start"><small>▶︎</small>START</button>
+    <button class="big" id="stop" disabled><small>■</small>STOP</button>
+  </div>
+  <button class="ghost" id="pocketBtn" disabled>🌙 Pocket mode (ecran negru) — ține apăsat 1 s ca să ieși</button>
+</main>
+
+<div id="pocket" aria-hidden="true"><div class="rec"></div><div class="hint">Pocket mode · ține apăsat 1 secundă pentru a ieși</div></div>
+
+<dialog id="consent">
+  <h2>Înainte să începi</h2>
+  <ul>
+    <li><b>Microfonul</b> ascultă doar între START și STOP; iOS arată punctul portocaliu. Nimic nu se înregistrează sau salvează de aplicație.</li>
+    <li><b>Recunoașterea vocală</b> în Safari/Chrome pe iPhone o face Apple; <b>audio poate fi trimis la serverele Apple</b>.</li>
+    <li><b>Traducerea</b>: textul german (nu audio) merge la serviciul de traducere ales (MyMemory sau backend-ul tău cu DeepL).</li>
+    <li>Pagina rămâne în prim-plan cu ecranul pornit; blocarea ecranului oprește sesiunea.</li>
+    <li>Folosește-o doar unde e legal. În Germania, înregistrarea secretă a cuvântului nepublic al altora poate fi infracțiune (§ 201 StGB).</li>
+  </ul>
+  <div class="btns"><button class="primary" id="consentOk">Am înțeles — continuă</button></div>
+</dialog>
+
+<dialog id="settings">
+  <h2>Setări</h2>
+  <div class="tog"><span>Citește traducerea cu voce</span><input type="checkbox" id="speakOn"></div>
+  <label class="f">VITEZA VOCII</label>
+  <input type="range" id="rate" min="0.7" max="1.3" step="0.05">
+  <label class="f">BACKEND DEEPL (opțional) — URL</label>
+  <input type="url" id="backendUrl" placeholder="https://translate.exemplu.com" autocapitalize="off" autocorrect="off">
+  <label class="f">TOKEN BACKEND</label>
+  <input type="password" id="token" autocapitalize="off" autocorrect="off">
+  <label class="f">EMAIL PENTRU MYMEMORY (opțional, crește limita zilnică gratuită)</label>
+  <input type="email" id="email" autocapitalize="off" autocorrect="off">
+  <p>Fără backend se folosește MyMemory (gratuit, calitate mai slabă decât DeepL, limită zilnică). Setările rămân doar în acest browser.</p>
+  <div class="btns"><button class="danger" id="wipe">Șterge datele</button><button class="primary" id="settingsOk">Gata</button></div>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- helpers & config ---------- */
+const $ = (s) => document.querySelector(s);
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const STORE = 'pt.cfg.v1';
+const defaults = { backendUrl: '', token: '', email: '', rate: 1.0, speakOn: true, consent: false };
+
+function load() {
+  try { return { ...defaults, ...JSON.parse(localStorage.getItem(STORE) || '{}') }; }
+  catch { return { ...defaults }; }
+}
+function save() { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch {} }
+let cfg = load();
+
+const state = { running: false, speaking: false };
+let rec = null, recActive = false, startTimer = null, silenceTimer = null;
+let lastInterim = '', lastQueued = { text: '', at: 0 };
+const starts = [];
+const queue = [];
+let pumping = false;
+const cache = new Map();
+let wakeLock = null;
+let sawHidden = false;
+
+/* ---------- UI ---------- */
+function setNotice(msg) {
+  const n = $('#notice');
+  n.textContent = msg || '';
+  n.classList.toggle('show', !!msg);
+}
+function setPhase(text, busy) {
+  $('#phase').textContent = text;
+  $('#roCard').classList.toggle('busy', !!busy);
+}
+function setMic(on) {
+  $('#micDot').classList.toggle('on', on);
+  $('#micText').textContent = !state.running ? 'Oprit' : on ? 'ACTIV · ascult germană' : 'Repornesc…';
+}
+function setGerman(text, partial) {
+  const el = $('#de');
+  el.textContent = text || '—';
+  el.classList.toggle('empty', !text);
+  el.classList.toggle('partial', !!partial);
+}
+function setRomanian(text, src) {
+  const el = $('#ro');
+  el.textContent = text || '—';
+  el.classList.toggle('empty', !text);
+  $('#src').textContent = text && src ? src : '';
+}
+function refreshButtons() {
+  $('#start').disabled = state.running;
+  $('#stop').disabled = !state.running;
+  $('#pocketBtn').disabled = !state.running;
+}
+
+/* ---------- segmentation ---------- */
+function segment(text, minLen = 18, maxLen = 450) {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  let parts = clean.split(/(?<=[.!?…])\s+/).filter(Boolean);
+  const merged = [];
+  let carry = '';
+  for (const p of parts) {
+    const cand = carry ? carry + ' ' + p : p;
+    if (cand.length < minLen) carry = cand; else { merged.push(cand); carry = ''; }
+  }
+  if (carry) { if (merged.length) merged[merged.length - 1] += ' ' + carry; else merged.push(carry); }
+  // hard split of very long runs (MyMemory limit is ~500 bytes)
+  const out = [];
+  for (let s of merged) {
+    while (s.length > maxLen) {
+      let cut = s.lastIndexOf(' ', maxLen);
+      if (cut < 100) cut = maxLen;
+      out.push(s.slice(0, cut).trim());
+      s = s.slice(cut).trim();
+    }
+    if (s) out.push(s);
+  }
+  return out;
+}
+
+/* ---------- translation ---------- */
+function decodeEntities(s) { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; }
+
+async function fetchJson(url, opts = {}, timeoutMs = 7000) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const r = await fetch(url, { ...opts, signal: ctl.signal, cache: 'no-store', referrerPolicy: 'no-referrer' });
+    if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+
+async function viaBackend(de) {
+  const base = cfg.backendUrl.replace(/\/+$/, '');
+  try {
+    const j = await fetchJson(base + '/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-App-Token': cfg.token },
+      body: JSON.stringify({ text: de }),
+    });
+    if (!j.translation) throw new Error('răspuns gol');
+    return { text: j.translation, src: 'Online (DeepL, backend)' };
+  } catch (e) {
+    if (e.status === 401) throw new Error('Backend: token respins.');
+    if (e.status === 429) throw new Error('Backend ocupat — încearcă din nou.');
+    throw new Error('Backend indisponibil (' + (e.message || 'eroare') + ').');
+  }
+}
+
+async function viaMyMemory(de) {
+  let url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(de) + '&langpair=de|ro';
+  if (cfg.email) url += '&de=' + encodeURIComponent(cfg.email);
+  try {
+    const j = await fetchJson(url);
+    const raw = j && j.responseData && j.responseData.translatedText;
+    if (!raw || /MYMEMORY WARNING/i.test(raw)) throw Object.assign(new Error('limită'), { quota: true });
+    return { text: decodeEntities(raw), src: 'Online (MyMemory)' };
+  } catch (e) {
+    if (e.quota || e.status === 429) throw new Error('Limita zilnică MyMemory a fost atinsă. Adaugă un email în Setări sau folosește backend DeepL.');
+    throw new Error('Traducerea a eșuat (' + (e.message || 'eroare') + ').');
+  }
+}
+
+async function translate(de) {
+  const key = de.toLowerCase().trim();
+  if (cache.has(key)) return { text: cache.get(key), src: 'Cache' };
+  if (!navigator.onLine) throw new Error('Fără internet — nu pot traduce (textul german rămâne pe ecran).');
+  const r = cfg.backendUrl ? await viaBackend(de) : await viaMyMemory(de);
+  cache.set(key, r.text);
+  if (cache.size > 64) cache.delete(cache.keys().next().value);
+  return r;
+}
+
+/* ---------- speech output (Romanian) ---------- */
+function pickVoice() {
+  const voices = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+  const ro = voices.filter((v) => /^ro([-_]|$)/i.test(v.lang));
+  return ro.find((v) => /premium|enhanced/i.test(v.name)) || ro[0] || null;
+}
+
+function speak(text) {
+  return new Promise((resolve) => {
+    if (!cfg.speakOn || !window.speechSynthesis) return resolve();
+    state.speaking = true;
+    try { rec && rec.abort(); } catch {}          // no recognition while we talk → no feedback loop
+    clearTimeout(silenceTimer);
+    let done = false, guard;
+    const finish = () => {
+      if (done) return; done = true; clearTimeout(guard);
+      setTimeout(() => { state.speaking = false; if (state.running) scheduleStart(150); resolve(); }, 350);
+    };
+    guard = setTimeout(finish, 12000 + text.length * 120);   // iOS sometimes never fires onend
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ro-RO';
+      const v = pickVoice();
+      if (v) { try { u.voice = v; } catch {} }
+      u.rate = cfg.rate;
+      u.onend = finish; u.onerror = finish;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch {
+      setNotice('Nu pot reda vocea (speechSynthesis). Traducerea rămâne pe ecran.');
+      finish();                                   // never leave recognition paused forever
+    }
+  });
+}
+
+function unlockSpeech() {          // iOS only allows speech after a user gesture
+  try { if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch {}
+}
+
+/* ---------- pipeline ---------- */
+function enqueue(text) {
+  const t = text.trim();
+  if (!t) return;
+  const now = Date.now();
+  const norm = t.toLowerCase();
+  if (norm === lastQueued.text && now - lastQueued.at < 4000) return;     // de-duplicate final after promoted interim
+  lastQueued = { text: norm, at: now };
+  for (const s of segment(t)) queue.push(s);
+  pump();
+}
+
+async function pump() {
+  if (pumping) return;
+  pumping = true;
+  while (queue.length && state.running) {
+    if (queue.length > 3) { queue.splice(0, queue.length - 2); setNotice('Prea multe fraze — le-am sărit pe cele vechi ca să rămân în timp real.'); }
+    const de = queue.shift();
+    setGerman(de, false);
+    setPhase('Traduc…', true);
+    try {
+      const r = await translate(de);
+      if (!state.running) break;
+      setRomanian(r.text, r.src);
+      setNotice('');
+      setPhase('Vorbesc…', true);
+      await speak(r.text);
+    } catch (e) {
+      setRomanian('', '');
+      setNotice(e.message);
+    }
+    if (state.running) setPhase('Ascult', false);
+  }
+  pumping = false;
+  if (state.running) setPhase('Ascult', false);
+}
+
+/* ---------- speech recognition (German) ---------- */
+function scheduleStart(ms = 250) { clearTimeout(startTimer); startTimer = setTimeout(startRec, ms); }
+
+function startRec() {
+  if (!state.running || state.speaking || recActive) return;
+  const now = Date.now();
+  while (starts.length && now - starts[0] > 10000) starts.shift();
+  starts.push(now);
+  if (starts.length > 8) {                      // restart storm guard (battery)
+    starts.length = 0;
+    setNotice('Recunoașterea se repornește prea des. Verifică microfonul sau zgomotul.');
+    return scheduleStart(3000);
+  }
+
+  rec = new SR();
+  rec.lang = 'de-DE';
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+
+  rec.onstart = () => { recActive = true; setMic(true); setPhase('Ascult', false); };
+
+  rec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i];
+      const t = (res[0] && res[0].transcript || '').trim();
+      if (!t) continue;
+      if (res.isFinal) { clearTimeout(silenceTimer); lastInterim = ''; setGerman(t, false); enqueue(t); }
+      else interim += (interim ? ' ' : '') + t;
+    }
+    if (interim) {
+      lastInterim = interim;
+      setGerman(interim, true);
+      // Safari sometimes delays the "final" flag: promote stable interim text after a pause.
+      clearTimeout(silenceTimer);
+      silenceTimer = setTimeout(() => {
+        const t = lastInterim; lastInterim = '';
+        if (t && state.running && !state.speaking) { enqueue(t); try { rec.stop(); } catch {} }
+      }, 1400);
+    }
+  };
+
+  rec.onerror = (e) => {
+    const code = e.error;
+    if (code === 'no-speech' || code === 'aborted') return;
+    if (code === 'not-allowed' || code === 'service-not-allowed') {
+      setNotice('Acces refuzat la microfon / recunoaștere vocală. iPhone: Setări → Safari → Microfon = Permite, și activează Dictarea (Setări → General → Tastatură).');
+      stop();
+    } else if (code === 'network') {
+      setNotice('Recunoașterea vocală nu are conexiune la serverele Apple.');
+    } else if (code === 'language-not-supported') {
+      setNotice('Limba germană nu e disponibilă pentru recunoaștere pe acest dispozitiv.');
+      stop();
+    } else {
+      setNotice('Eroare recunoaștere: ' + code);
+    }
+  };
+
+  rec.onend = () => {
+    recActive = false;
+    setMic(false);
+    if (state.running && !state.speaking) scheduleStart(250);   // Safari ends sessions on its own; keep listening
+  };
+
+  try { rec.start(); } catch { scheduleStart(800); }
+}
+
+/* ---------- wake lock & visibility ---------- */
+async function acquireWakeLock() {
+  try {
+    if ('wakeLock' in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch {}
+}
+function releaseWakeLock() { try { wakeLock && wakeLock.release(); } catch {} wakeLock = null; }
+
+document.addEventListener('visibilitychange', () => {
+  if (!state.running) return;
+  if (document.visibilityState === 'hidden') {
+    sawHidden = true;
+  } else {
+    acquireWakeLock();
+    if (sawHidden) setNotice('Pagina a fost în fundal (ecran blocat sau altă aplicație) — ascultarea s-a întrerupt și a fost reluată.');
+    sawHidden = false;
+    scheduleStart(300);
+  }
+});
+
+/* ---------- START / STOP / pocket ---------- */
+async function start() {
+  if (state.running) return;
+  if (!SR) {
+    setNotice('Acest browser nu suportă recunoașterea vocală web. Folosește Safari (iOS 14.5+) sau Chrome pe iPhone.');
+    return;
+  }
+  if (!cfg.consent) { $('#consent').showModal(); return; }
+  setNotice('');
+  state.running = true;
+  refreshButtons();
+  setMic(false);
+  setPhase('Pornesc…', false);
+  unlockSpeech();
+  await acquireWakeLock();
+  if (window.speechSynthesis && speechSynthesis.getVoices().length && !pickVoice()) {
+    setNotice('Nu văd voce românească. iPhone: Setări → Accesibilitate → Conținut vorbit → Voci → Română.');
+  }
+  scheduleStart(0);
+}
+
+function stop() {
+  state.running = false;
+  state.speaking = false;
+  clearTimeout(startTimer); clearTimeout(silenceTimer);
+  queue.length = 0;
+  try { rec && rec.abort(); } catch {}
+  try { window.speechSynthesis && speechSynthesis.cancel(); } catch {}
+  releaseWakeLock();
+  exitPocket();
+  // privacy: nothing from the conversation stays on screen or in memory after STOP
+  setGerman('', false); setRomanian('', ''); cache.clear(); lastInterim = '';
+  setMic(false); setPhase('Gata', false);
+  refreshButtons();
+}
+
+let holdTimer = null;
+function enterPocket() {
+  if (!state.running) return;
+  $('#pocket').classList.add('show');
+}
+function exitPocket() { $('#pocket').classList.remove('show'); }
+
+const pocket = $('#pocket');
+pocket.addEventListener('pointerdown', () => { clearTimeout(holdTimer); holdTimer = setTimeout(exitPocket, 1000); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => pocket.addEventListener(ev, () => clearTimeout(holdTimer)));
+pocket.addEventListener('contextmenu', (e) => e.preventDefault());
+
+$('#start').addEventListener('click', start);
+$('#stop').addEventListener('click', stop);
+$('#pocketBtn').addEventListener('click', enterPocket);
+
+/* ---------- dialogs ---------- */
+$('#consentOk').addEventListener('click', () => { cfg.consent = true; save(); $('#consent').close(); start(); });
+
+function openSettings() {
+  $('#speakOn').checked = cfg.speakOn;
+  $('#rate').value = cfg.rate;
+  $('#backendUrl').value = cfg.backendUrl;
+  $('#token').value = cfg.token;
+  $('#email').value = cfg.email;
+  $('#settings').showModal();
+}
+$('#settingsBtn').addEventListener('click', openSettings);
+$('#settingsOk').addEventListener('click', () => {
+  cfg.speakOn = $('#speakOn').checked;
+  cfg.rate = parseFloat($('#rate').value) || 1;
+  cfg.backendUrl = $('#backendUrl').value.trim();
+  cfg.token = $('#token').value.trim();
+  cfg.email = $('#email').value.trim();
+  save();
+  $('#settings').close();
+});
+$('#wipe').addEventListener('click', () => {
+  try { localStorage.removeItem(STORE); } catch {}
+  cfg = { ...defaults };
+  cache.clear();
+  stop();
+  $('#settings').close();
+  setNotice('Datele au fost șterse (setări, consimțământ, cache).');
+});
+
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {};   // triggers voice list loading on iOS
+if (!SR) setNotice('Acest browser nu suportă recunoașterea vocală web. Folosește Safari (iOS 14.5+) sau Chrome pe iPhone.');
+refreshButtons();
+
+// exposed for automated tests only
+window.__pt = { segment, decodeEntities };
+})();
+</script>
+</body>
+</html>
