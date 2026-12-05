@@ -3,28 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#07070a">
+<meta name="theme-color" content="#08090c">
 <meta name="color-scheme" content="dark">
+<meta name="description" content="Traducător vocal germană–română, creat pentru conversații rapide.">
 <title>Pocket Translator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1 id="title">POCKET TRANSLATOR</h1>
-  <div class="sub">Germană → Română</div>
-  <button id="gear" aria-label="Setări"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+<header class="app-header">
+  <div class="brand-mark" aria-hidden="true"><span></span><span></span></div>
+  <div class="brand-copy">
+    <h1 id="title">POCKET</h1>
+    <div class="sub">TRANSLATOR <span class="brand-version">LIVE</span></div>
+  </div>
+  <button id="gear" aria-label="Setări" title="Setări"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 
-<section class="stage">
-  <div id="de"></div>
-  <div id="ro"></div>
-</section>
+<main class="main-content">
+  <div class="language-route" aria-label="Traducere din germană în română">
+    <span class="language-chip"><span class="flag">🇩🇪</span> GERMANĂ</span>
+    <span class="route-line" aria-hidden="true"><span></span></span>
+    <span class="language-chip"><span class="flag">🇷🇴</span> ROMÂNĂ</span>
+  </div>
+  <section class="stage" aria-live="polite" aria-atomic="false">
+    <div class="translation-panel source-panel">
+      <div class="panel-label"><span class="panel-dot"></span> AUZI</div>
+      <div id="de"></div>
+    </div>
+    <div class="translation-panel result-panel">
+      <div class="panel-label"><span class="panel-dot"></span> TRADUCERE</div>
+      <div id="ro"></div>
+    </div>
+  </section>
+</main>
 
-<div id="notice" role="status"></div>
+<div id="notice" role="status" aria-live="polite"></div>
 
 <div class="bottom">
-  <button id="toggle">START</button>
+  <button id="toggle" aria-label="Pornește traducerea">START</button>
   <div class="status"><span class="dot" id="micDot"></span><span id="micText">Pregătit</span></div>
+  <div class="bottom-caption">TRADUCERE VOCALĂ ÎN TIMP REAL</div>
 </div>
 
 <div id="pocket" aria-hidden="true"><div class="rec"></div><div class="hint">Ține apăsat 1 secundă pentru a ieși</div></div>
@@ -44,7 +63,6 @@
   <div class="sheet">
     <h2>Setări</h2>
     <p class="lead">Totul rămâne doar pe acest telefon. Conversațiile nu se salvează.</p>
-
     <div class="sec"><h3>Căști și sunet</h3>
       <div class="group">
         <ol class="steps" style="border-top:0">
@@ -56,7 +74,6 @@
         <div class="row"><span>Viteza vocii</span><span class="val"><input type="range" id="rate" min="0.7" max="1.3" step="0.05"></span></div>
       </div>
     </div>
-
     <div class="sec"><h3>Aspect</h3>
       <div class="group">
         <div class="row"><span>Mărimea textului</span><span class="seg" data-key="textSize"><button data-v="s">Mic</button><button data-v="m">Mediu</button><button data-v="l">Mare</button></span></div>
@@ -64,26 +81,18 @@
         <div class="row"><span>Ecran negru automat<small>După atât timp fără atingere</small></span><span class="seg" data-key="idleMs"><button data-v="10000">10s</button><button data-v="20000">20s</button><button data-v="60000">60s</button><button data-v="0">Nu</button></span></div>
       </div>
     </div>
-
-    <div class="sec"><h3>Verificări</h3>
-      <div class="group" id="checks"></div>
-    </div>
-
-    <div class="sec">
-      <details class="adv group"><summary>Avansat</summary>
-        <div class="field">Adresă backend de traducere (opțional, DeepL)<input id="beUrl" type="url" placeholder="https://…" autocapitalize="off" autocorrect="off"></div>
-        <div class="field">Token<input id="beTok" type="password" autocapitalize="off" autocorrect="off"></div>
-        <button class="linkbtn danger" id="resetAll">Resetează tot</button>
-      </details>
-    </div>
-
+    <div class="sec"><h3>Verificări</h3><div class="group" id="checks"></div></div>
+    <div class="sec"><details class="adv group"><summary>Avansat</summary>
+      <div class="field">Adresă backend de traducere (opțional, DeepL)<input id="beUrl" type="url" placeholder="https://…" autocapitalize="off" autocorrect="off"></div>
+      <div class="field">Token<input id="beTok" type="password" autocapitalize="off" autocorrect="off"></div>
+      <button class="linkbtn danger" id="resetAll">Resetează tot</button>
+    </details></div>
     <div class="btns"><button class="primary" id="settingsOk">Gata</button></div>
   </div>
 </dialog>
 
 <dialog id="diag">
-  <h2>Jurnal tehnic</h2>
-  <pre id="diagText"></pre>
+  <h2>Jurnal tehnic</h2><pre id="diagText"></pre>
   <div class="btns"><button class="ghost" id="diagCopy">Copiază</button><button class="primary" id="diagClose">Închide</button></div>
 </dialog>
 
